@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Angry Birds Clone</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: skyblue;
+      overflow: hidden;
+    }
+
+    canvas {
+      background: lightgreen;
+      border: 3px solid #333;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Slingshot base position
+    const slingX = 150;
+    const slingY = 350;
+
+    // Birds (3 shots)
+    let birds = [
+      { x: 150, y: 350, r: 30, vx: 0, vy: 0, isFlying: false, used: false },
+      { x: 100, y: 380, r: 30, vx: 0, vy: 0, isFlying: false, used: false },
+      { x: 50,  y: 410, r: 30, vx: 0, vy: 0, isFlying: false, used: false }
+    ];
+    let currentBird = birds[0];
+
+    // Blocks (targets)
+    let blocks = [
+      { x: 700, y: 450, w: 50, h: 50, hit: false },
+      { x: 760, y: 450, w: 50, h: 50, hit: false },
+      { x: 730, y: 400, w: 50, h: 50, hit: false }
+    ];
+
+    // Mouse control
+    let isDragging = false;
+
+    canvas.addEventListener("mousedown", (e) => {
+      let dx = e.offsetX - currentBird.x;
+      let dy = e.offsetY - currentBird.y;
+      if (Math.sqrt(dx * dx + dy * dy) < currentBird.r) {
+        isDragging = true;
+      }
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (isDragging && !currentBird.isFlying) {
+        currentBird.x = e.offsetX;
+        currentBird.y = e.offsetY;
+      }
+    });
+
+    canvas.addEventListener("mouseup", () => {
+      if (isDragging && !currentBird.isFlying) {
+        // Launch bird with velocity
+        currentBird.vx = (slingX - currentBird.x) * 0.2;
+        currentBird.vy = (slingY - currentBird.y) * 0.2;
+        currentBird.isFlying = true;
+      }
+      isDragging = false;
+    });
+
+    // Draw functions
+    function drawSlingshot() {
+      ctx.strokeStyle = "brown";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(slingX - 15, slingY);
+      ctx.lineTo(currentBird.x, currentBird.y);
+      ctx.lineTo(slingX + 15, slingY);
+      ctx.stroke();
+    }
+
+    function drawBird(bird, color = "red") {
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "black";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.closePath();
+    }
+
+    function drawBlocks() {
+      blocks.forEach(block => {
+        if (!block.hit) {
+          ctx.fillStyle = "saddlebrown";
+          ctx.fillRect(block.x, block.y - block.h, block.w, block.h);
+          ctx.strokeStyle = "black";
+          ctx.strokeRect(block.x, block.y - block.h, block.w, block.h);
+        }
+      });
+    }
+
+    // Game loop
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Bird physics
+      birds.forEach(bird => {
+        if (bird.isFlying) {
+          bird.x += bird.vx;
+          bird.y += bird.vy;
+          bird.vy += 0.4; // gravity
+        }
+      });
+
+      // Collision detection
+      blocks.forEach(block => {
+        birds.forEach(bird => {
+          if (!block.hit && bird.isFlying) {
+            if (
+              bird.x + bird.r > block.x &&
+              bird.x - bird.r < block.x + block.w &&
+              bird.y + bird.r > block.y - block.h &&
+              bird.y - bird.r < block.y
+            ) {
+              block.hit = true;
+              bird.vx = 0;
+              bird.vy = 0;
+            }
+          }
+        });
+      });
+
+      // Switch to next bird if current one leaves screen
+      if (currentBird.isFlying && (currentBird.x > canvas.width || currentBird.y > canvas.height)) {
+        currentBird.used = true;
+        let nextBird = birds.find(b => !b.used);
+        if (nextBird) {
+          currentBird = nextBird;
+        }
+      }
+
+      // Draw slingshot only if current bird is not flying
+      if (!currentBird.isFlying) {
+        drawSlingshot();
+      }
+
+      // Draw all birds
+      birds.forEach(bird => {
+        if (!bird.used || bird === currentBird) {
+          drawBird(bird);
+        }
+      });
+
+      // Draw blocks
+      drawBlocks();
+
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
